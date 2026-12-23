@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ilha do Luann: portfólio 3D</title>
+<meta name="claude:search" content="Portfólio 3D em forma de videogame de Luann Pereira Mendes, engenheiro de software. O visitante pilota um robô por uma ilha e entra em construções para conhecer experiência, projetos, homelab e competências.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#070320;--card:#0d0a2ee8;--ink:#6ff3ff;--acc:#ff4fd8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.box{text-shadow:0 0 6px #6ff3ff55}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Fredoka,system-ui,sans-serif;position:relative;touch-action:none}
+canvas{display:block;position:absolute;inset:0}
+.box{position:absolute;background:var(--card);border:3px solid var(--ink);border-radius:6px;box-shadow:0 0 16px #6ff3ff66}
+#hud{top:10px;left:10px;padding:8px 14px;max-width:62vw}
+h1{font-size:1.15rem;margin:0}#hud p{margin:0;font-size:.85rem}
+nav{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px;max-height:calc(100% - 190px);overflow-y:auto;touch-action:pan-y;padding:2px;z-index:1}nav button{flex:none}
+button,a.btn{font:600 .85rem Fredoka,system-ui,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--ink);border-radius:10px;padding:5px 12px;cursor:pointer;text-decoration:none}
+button:focus-visible,a:focus-visible{outline:3px solid var(--acc)}
+#enter{left:50%;transform:translateX(-50%);bottom:24px;background:var(--acc);color:#17324d;font-size:1rem;white-space:nowrap;z-index:2}
+#panel{left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,88vw);max-height:76%;overflow:auto;padding:18px 22px;z-index:3;touch-action:pan-y}
+#panel h2{margin:0 0 6px}#panel h3{margin:14px 0 2px;font-size:1rem}#panel a{color:inherit}
+#pad{position:absolute;left:18px;bottom:20px;width:110px;height:110px;border-radius:50%;border:3px solid var(--ink);background:#fff5;display:none}
+#knob{position:absolute;left:32px;top:32px;width:40px;height:40px;border-radius:50%;background:var(--ink)}
+@media(pointer:coarse){#pad{display:block}#enter{left:auto;right:14px;transform:none;bottom:50px}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="hud" class="box"><h1>Luann Pereira Mendes</h1><p>Software Engineer | Backend, Full Stack e DevSecOps</p><p id="score"></p><p>Ande com WASD ou setas, pule com espaço, entre com E.</p></div>
+<nav aria-label="Atalhos"></nav>
+<button id="enter" class="box" hidden></button>
+<div id="panel" class="box" role="dialog" aria-modal="true" hidden><button id="close">Fechar (Esc)</button><div id="content"></div></div>
+<div id="pad" aria-hidden="true"><div id="knob"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const S=[
+['Sobre mim','Sobre',0xff7a59,0,-14,`<p>Trabalho com o ciclo de vida do software numa abordagem Shift-Left, incorporando segurança desde o começo.</p><p>Gosto de aprender, experimentar e questionar: entender como as coisas funcionam e testar seus limites.</p><h3>Formação</h3><p>Bacharel em Engenharia de Software pela Universidade Severino Sombra (concluído em 2026). 🎓</p><p>Idiomas do perfil: português e inglês.</p>`],
+['Experiência','Carreira',0x6c7cff,14,-7,`<h3>Staff Software Engineer, HRV4Life</h3><p>Desde set/2026. AWS, apps mobile na App Store e Google Play, WordPress e Scrum.</p><h3>DevSecOps, Grownt</h3><p>Jan/2025 a abr/2026. Segurança em CI/CD, hardening de Linux e monitoramento de riscos.</p><h3>Testador de QA, Grownt</h3><p>Jun/2025 a jan/2026. Testes funcionais e de regressão, planos e relatórios.</p><h3>Desenvolvedor, HRV4Life</h3><p>Nov/2024 a jun/2025. Flutter, AdonisJS, MVC e WordPress.</p><h3>Antes</h3><p>Assistente na Gameficada (2024) e suporte internacional na DMS Logistics (2024).</p>`],
+['Projetos','Projetos',0xffc933,14,9,`<h3>SIGS, meu TCC</h3><p>Plataforma para gestão e monitoramento da fiscalização sanitária municipal. React, Convex, Cloudflare e GitHub Actions.</p><h3>CLA, Controle de Licenças Ambientais</h3><p>App React Native com Expo e Firebase: prazos, chat, câmera, geolocalização e biometria. Testes com Jest e Maestro. Feito em parceria.</p><p><a href="https://lnkd.in/dPWK9_tY" target="_blank" rel="noopener">Ver repositório do CLA</a></p>`],
+['Laboratório Linux','Homelab',0x45c486,0,16,`<h3>Nuvem pessoal</h3><p>Immich em openSUSE Tumbleweed, acessado com NetBird sem abrir portas no roteador.</p><h3>Servidor de arquivos</h3><p>AlmaLinux com Samba, SSH, firewall e SELinux num notebook reaproveitado.</p><h3>ISO própria</h3><p>Estudo com ferramentas do Arch Linux e testes em QEMU.</p>`],
+['Arsenal','Stack',0xc774e8,-14,9,`<h3>Desenvolvimento</h3><p>React, React Native, Flutter, JavaScript, TypeScript, AdonisJS, Firebase, Convex.</p><h3>Infra e segurança</h3><p>Linux, Docker, AWS, Cloudflare, CI/CD, GitHub Actions.</p><h3>Qualidade</h3><p>Jest, Maestro, Cypress, Postman.</p>`],
+['Contato','Contato',0x35b6d9,-14,-7,`<p>Vassouras, Rio de Janeiro. Presencial ou remoto.</p><p>Vamos conversar sobre software, segurança, Linux e software livre.</p><p><a class="btn" href="https://www.linkedin.com/in/luann-pereira-mendes-81706826a" target="_blank" rel="noopener">Abrir meu LinkedIn</a></p><p><a href="mailto:luannpmendes@gmail.com">luannpmendes@gmail.com</a><br><a href="https://wa.me/5524993276098" target="_blank" rel="noopener">WhatsApp</a><br><a href="https://github.com/Luann8" target="_blank" rel="noopener">GitHub</a><br><a href="https://www.instagram.com/luann_pereira_mendes/" target="_blank" rel="noopener">Instagram</a></p><h3>Fora do código</h3><p><a href="https://music.youtube.com/playlist?list=PLzttvuce5_vUusXGjt_YY8X7vdAz2SyH4" target="_blank" rel="noopener">Minha playlist</a><br><a href="http://www.guiadosquadrinhos.com/titulos-da-colecao/luann-pereira-mendes/164694" target="_blank" rel="noopener">Minha coleção de quadrinhos</a></p>`],
+['Forte da Segurança','Segurança',0xd94f4f,15.5,-27,`<p>Segurança desde as primeiras etapas do SDLC.</p><h3>Na prática</h3><p>Pipelines CI/CD com análise de vulnerabilidades e conformidade, hardening de servidores Linux, monitoramento e mitigação de riscos.</p><p>Busco equilíbrio entre segurança, disponibilidade e eficiência.</p>`],
+['Torre do Terminal','Terminal e IA',0x9d7bff,31,2,`<h3>Meu setup</h3><p>Zash com Fish, Tmux e Fastfetch. Os modelos gratuitos de IA ajudam em consultas rápidas, mas ainda não me apoio 100% neles.</p><h3>Agentes</h3><p>Gostei do Antigravity 2.0 e da nova CLI: o foco agora é orquestrar agentes.</p>`],
+['Linux From Scratch','LFS',0xf08c2e,15,27,`<p>Um professor me recomendou esse ritual de passagem. Explorei pelo caminho do Arch, montando uma ISO própria.</p><h3>O que estudei</h3><p>Pacotes, kernel, construção da ISO e o caminho da compilação até a execução, tudo testado em QEMU.</p><p>Não quero só dirigir o carro: quero entender o motor.</p>`],
+['Praça do Software Livre','Privacidade',0x2aa876,-15,27,`<p>Me interesso por privacidade, software livre e soberania digital.</p><h3>Temas que acompanho</h3><p>A liberdade de instalar apps no Android, o Chat Control na Europa e golpes de recuperação de conta.</p><h3>BigLinux</h3><p>Orgulho de ver uma distribuição brasileira usando IA para acessibilidade e Rust para desempenho.</p>`],
+['Estação Nuvem','Nuvem',0x5aa9e6,-31,2,`<h3>AWS e infraestrutura híbrida</h3><p>Servidores locais e AWS, implantação, manutenção e automação.</p><h3>Soberania digital</h3><p>O fim do Amazon WorkMail mostra o risco de depender de quem pode desligar o serviço.</p>`],
+['Porto Mobile','Mobile',0xe56bb0,-15.5,-27,`<p>Desenvolvimento e publicação de apps, com distribuição e gestão de versões.</p><h3>Lojas</h3><p>Apple App Store e Google Play.</p><h3>Tecnologias</h3><p>React Native, Expo e Flutter.</p>`],
+['Cofre de Certificações','Certificações',0xffd23f,0,-33,`<h3>Linux Foundation</h3><p>Introduction to Linux, Introduction to free5GC e LFD140: GitHub for Open Standards Development.</p><h3>AWS</h3><p>Advanced Testing, AWS Observability e Well-Architected Proficient.</p><h3>Microsoft Learn</h3><p>AZ-400 (desenvolvimento para DevOps corporativo), contêineres, inner source, repositórios e dívida técnica.</p><h3>Outras</h3><p>Datadog Backend Engineer, Red Hat AI Foundations, Blockchain (DIO), Model Context Protocol e Claude 101 (Anthropic).</p><p><a href="https://www.credly.com/users/luann-pereira-mendes" target="_blank" rel="noopener">Ver no Credly</a></p>`],
+['Arquivo de Repositórios','GitHub',0x7dff9b,0,32,['Chat-boot-llama|Chatbot local com Ollama e React','devops|Lab com Docker, Ansible e Vagrant','Backend-uv-btus|Calculadora de BTUs com React e Node.js','Gerenciador_de_Categorias_Produtos_Crud_sqlite_Dart|CRUD em Flutter com SQLite','Time-comparation-Rust-Golang-Python-C-JS|Benchmark entre Rust, Go, Python, C e JS','github-skyline-luann8|Atividade do GitHub em cidades 3D'].map(r=>{const [u,t]=r.split('|');return `<p><a href="https://github.com/Luann8/${u}" target="_blank" rel="noopener">${t}</a></p>`}).join('')]];
+const $=id=>document.getElementById(id),seen=new Set(),keys={};
+let near=-1,joy={x:0,y:0},vy=0;
+let coins=0,intro=true;
+function score(){$('score').textContent=`Locais: ${seen.size}/${S.length} · Moedas: ${coins}/30`+(seen.size===S.length&&coins===30?' 🏆':'')}
+function open(i){seen.add(i);score();$('content').innerHTML=`<h2>${S[i][0]}</h2>${S[i][5]}`;$('panel').hidden=false;$('panel').scrollTop=0;for(const k in keys)keys[k]=false;$('close').focus({preventScroll:true});if(window.gems)gems[i].visible=false}
+function close(){$('panel').hidden=true;document.activeElement.blur()}
+S.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s[1];b.onclick=()=>open(i);document.querySelector('nav').append(b)});
+const nb=document.createElement('button');nb.textContent='Ver meu nome';nb.onclick=()=>{intro=true;nb.blur()};document.querySelector('nav').prepend(nb);
+$('close').onclick=close;$('enter').onclick=()=>open(near);score();
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(k==='escape')return close();if(!$('panel').hidden)return;if(k==='e'&&near>=0)return open(near);if(k===' '||k.startsWith('arrow'))e.preventDefault();keys[k]=true});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+function move(e){const r=$('pad').getBoundingClientRect();let x=(e.clientX-r.left-55)/45,y=(e.clientY-r.top-55)/45,l=Math.max(1,Math.hypot(x,y));joy={x:x/l,y:y/l};$('knob').style.transform=`translate(${joy.x*35}px,${joy.y*35}px)`}
+$('pad').onpointerdown=e=>{$('pad').setPointerCapture(e.pointerId);move(e)};
+$('pad').onpointermove=e=>{if($('pad').hasPointerCapture(e.pointerId))move(e)};
+$('pad').onpointerup=$('pad').onpointercancel=()=>{joy={x:0,y:0};$('knob').style.transform=''};
+
+try{
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;document.body.prepend(R.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,1,.1,200);
+function size(){R.setSize(innerWidth,document.body.clientHeight);cam.aspect=innerWidth/document.body.clientHeight;cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+scene.add(new THREE.HemisphereLight(0xffffff,0x557766,.75));
+const sun=new THREE.DirectionalLight(0xfff1d0,.7);sun.position.set(15,30,10);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30});sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+function mesh(g,c,x,y,z,p=scene){const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:c,flatShading:true}));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
+const box=(w,h,d)=>new THREE.BoxGeometry(w,h,d),cyl=(a,b,h,n=8)=>new THREE.CylinderGeometry(a,b,h,n);
+scene.fog=new THREE.Fog(0x070320,45,130);
+function neon(m,c){m.add(new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry),new THREE.LineBasicMaterial({color:c})));return m}
+neon(mesh(cyl(40,36,1.6,48),0x0b0830,0,-.81,0),0x6ff3ff);
+const grid=new THREE.GridHelper(200,100,0xff4fd8,0x3a2a8c);grid.position.y=-3;scene.add(grid);
+const floor=new THREE.GridHelper(56,28,0x2b3f9e,0x1d2a70);floor.position.y=.01;scene.add(floor);
+neon(mesh(cyl(3,3,.1,6),0x14104a,0,.02,0),0xff4fd8);
+const stars=new THREE.BufferGeometry();stars.setAttribute('position',new THREE.Float32BufferAttribute(Array.from({length:1800},(_,i)=>i%3===1?Math.random()*50-5:Math.random()*180-90),3));scene.add(new THREE.Points(stars,new THREE.PointsMaterial({color:0xbfe9ff,size:.25})));
+function label(t){const c=document.createElement('canvas');c.width=512;c.height=96;const g=c.getContext('2d');g.fillStyle='#0d0a2e';g.fillRect(0,0,512,96);g.strokeStyle='#6ff3ff';g.lineWidth=6;g.strokeRect(3,3,506,90);g.fillStyle='#fff';g.font='600 46px Fredoka,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t,256,50);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));s.scale.set(5,.95,1);return s}
+window.gems=[];
+S.forEach(([name,,color,x,z],i)=>{
+ const a=Math.atan2(x,z),len=Math.hypot(x,z);
+ const path=mesh(box(.3,.06,len),color,x/2,.04,z/2);path.material.emissive.set(color);path.rotation.y=a;
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=a+Math.PI;scene.add(g);
+ const h=2.8+(i*7%5)*.45;
+ neon(mesh(box(4,h,3.4),0x120d3d,0,h/2,0,g),color);
+ for(let k=1;k<h-.5;k+=.9)mesh(box(4.04,.05,3.44),color,0,k+.9,0,g).material.emissive.set(color);
+ const roof=neon(mesh(new THREE.OctahedronGeometry(1.1),0x1a1260,0,h+1.3,0,g),color);roof.scale.y=.8;
+ neon(mesh(box(1.3,1.9,.15),0x05020f,0,.95,1.76,g),color);
+ const l=label(name);l.position.set(x,h+3.2,z);scene.add(l);
+ const gem=mesh(new THREE.OctahedronGeometry(.45),0xffe14d,x*.76,1.4,z*.76);gem.visible=!seen.has(i);gems.push(gem);
+});
+if(document.fonts)document.fonts.load('600 46px Fredoka').catch(()=>{});
+for(let i=0;i<150;i++){const a=i*2.4,r=i%3?8+(i*7%31):38,x=Math.sin(a)*r,z=Math.cos(a)*r;
+ if(S.some(s=>Math.hypot(s[3]-x,s[4]-z)<5||Math.abs(x*s[4]-z*s[3])/Math.hypot(s[3],s[4])<2&&x*s[3]+z*s[4]>0))continue;
+ const th=1+i*13%5;neon(mesh(box(.8,th,.8),0x0d0933,x,th/2,z),i%3?0x3d6bff:0xc04bff)}
+const clouds=[0,1,2,3,4].map(i=>{const c=neon(mesh(box(1.6,1.6,1.6),0x120d3d,i*14-28,14+i%2*2,-30+i*7%20),0x6ff3ff);c.rotation.set(.6,.6,0);c.castShadow=false;return c});
+const F={L:'1../1../1../1../111',U:'1.1/1.1/1.1/1.1/111',A:'111/1.1/111/1.1/1.1',N:'1..1/11.1/1.11/1..1/1..1',P:'111/1.1/111/1../1..',E:'111/1../111/1../111',R:'11./1.1/11./1.1/1.1',I:'1/1/1/1/1',M:'1...1/11.11/1.1.1/1...1/1...1',D:'11./1.1/1.1/1.1/11.',S:'111/1../111/..1/111',' ':'./././.'};
+const title=new THREE.Group();title.position.z=-20;scene.add(title);
+function word(t,s,y,c){const g=new THREE.Group(),cube=box(s*.92,s*.92,s*2),mat=new THREE.MeshBasicMaterial({color:c,fog:false});let col=0;for(const ch of t){const rows=F[ch].split('/');rows.forEach((row,j)=>[...row].forEach((v,i)=>{if(v==='1'){const m=neon(new THREE.Mesh(cube,mat),0x070320);m.position.set((col+i)*s,(4-j)*s,0);g.add(m)}}));col+=rows[0].length+1}g.position.set(-(col-2)*s/2,y,0);title.add(g)}
+word('LUANN',1.2,9,0x6ff3ff);word('PEREIRA MENDES',.48,5.5,0xff4fd8);
+const money=[];for(let i=0;i<30;i++){const a=i*2.4+1,r=6+(i*11%32);let x=Math.sin(a)*r,z=Math.cos(a)*r;if(S.some(s=>Math.hypot(s[3]-x,s[4]-z)<3.5)){x*=.75;z*=.75}const m=mesh(cyl(.45,.45,.14,16),0xffc933,x,.9,z);m.rotation.x=Math.PI/2;money.push(m)}
+const bot=new THREE.Group();scene.add(bot);
+const hov=new THREE.Group();bot.add(hov);
+const glow=(g,c,x,y,z)=>{const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:c}));m.position.set(x,y,z);hov.add(m);return m};
+const skin=(g,x,y,z)=>{const m=mesh(g,0xe8ecff,x,y,z,hov);m.material.flatShading=false;return m};
+skin(cyl(.52,.24,.95,20),0,1.05,0);
+skin(new THREE.SphereGeometry(.52,28,20),0,2.02,0);
+glow(new THREE.SphereGeometry(.535,28,12,Math.PI*.18,Math.PI*.64,Math.PI*.36,Math.PI*.24),0x6ff3ff,0,2.02,0);
+glow(new THREE.SphereGeometry(.13,16,12),0xff4fd8,0,1.2,.4);
+[-.75,.75].forEach(x=>{skin(new THREE.SphereGeometry(.19,16,12),x,1.05,0);glow(new THREE.TorusGeometry(.2,.035,8,24),0x6ff3ff,x,1.05,0).rotation.x=Math.PI/2});
+[.45,.3].forEach((r,i)=>glow(new THREE.TorusGeometry(r,.05,8,32),i?0xff4fd8:0x6ff3ff,0,.42-i*.25,0).rotation.x=Math.PI/2);
+const legs=[];
+bot.position.set(0,0,3);bot.rotation.y=Math.PI;
+const clock=new THREE.Clock(),goal=new THREE.Vector3(),look=new THREE.Vector3(0,1,0);let t=0;
+cam.position.set(0,12,18);
+(function loop(){requestAnimationFrame(loop);const d=Math.min(clock.getDelta(),.05);t+=d;
+ let x=joy.x+((keys.d||keys.arrowright)?1:0)-((keys.a||keys.arrowleft)?1:0),z=joy.y+((keys.s||keys.arrowdown)?1:0)-((keys.w||keys.arrowup)?1:0);
+ const l=Math.hypot(x,z),p=bot.position,free=$('panel').hidden;
+ if(l>.1&&free){const k=Math.max(1,l);let nx=p.x+x/k*9*d,nz=p.z+z/k*9*d;
+  intro=false;const hit=(a,b)=>Math.hypot(a,b)>39||S.some(s=>Math.hypot(a-s[3],b-s[4])<2.6);
+  if(!hit(nx,p.z))p.x=nx;if(!hit(p.x,nz))p.z=nz;
+  bot.rotation.y=Math.atan2(x,z);legs.forEach((g,i)=>g.rotation.x=Math.sin(t*14+i*Math.PI)*.7)}
+ else legs.forEach(g=>g.rotation.x=0);
+ if(keys[' ']&&p.y===0)vy=8;
+ vy-=22*d;p.y=Math.max(0,p.y+vy*d);if(p.y===0)vy=0;
+ near=S.findIndex(s=>Math.hypot(p.x-s[3],p.z-s[4])<4.6);
+ $('enter').hidden=near<0||!free;if(near>=0){const txt='Entrar: '+S[near][0];if($('enter').textContent!==txt)$('enter').textContent=txt}
+ gems.forEach(g=>{g.rotation.y=t*2;g.position.y=1.4+Math.sin(t*3)*.2});
+ clouds.forEach(c=>{c.position.x+=d*.6;if(c.position.x>40)c.position.x=-40});
+ money.forEach(m=>{if(!m.visible)return;m.rotation.z=t*3;if(Math.hypot(p.x-m.position.x,p.z-m.position.z)<1.2){m.visible=false;coins++;score()}});
+ hov.position.y=.15+Math.sin(t*3)*.12;
+ title.position.y=Math.sin(t*1.5)*.4;title.rotation.y=Math.sin(t*.6)*.12;
+ const far=cam.aspect<1?1.5:1,w=Math.max(1,1.3/cam.aspect);
+ cam.position.lerp(intro?goal.set(0,13,-20+44*w):goal.set(p.x,11*far,p.z+15*far),1-Math.pow(.02,d));
+ look.lerp(intro?goal.set(0,7,-20):goal.set(p.x,1,p.z),1-Math.pow(.01,d));cam.lookAt(look);
+ sun.position.set(p.x+15,30,p.z+10);sun.target.position.copy(p);sun.target.updateMatrixWorld();
+ R.render(scene,cam)})();
+}catch(e){const m=document.createElement('p');m.className='box';m.style.cssText='left:10px;right:10px;bottom:10px;padding:12px';m.textContent='O mundo 3D não carregou neste navegador. Use os botões à direita para ver o portfólio.';document.body.append(m)}
+</script>
+</body>
+</html>
